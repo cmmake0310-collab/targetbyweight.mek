@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Target by Weight</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d0b09;--surface:#161310;--card:#1e1a16;--border:#2e2820;
+  --gold:#c9a96e;--gold-dim:#8a6f42;--cream:#f2e8d9;--muted:#6b5e4e;
+  --red:#c0392b;--green:#2e7d52;
+  --mono:'DM Mono',monospace;--disp:'Playfair Display',serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--cream);font-family:var(--mono);
+  display:flex;flex-direction:column;height:100dvh}
+
+/* ── HEADER ── */
+.hdr{padding:44px 20px 10px;border-bottom:1px solid var(--border);
+  display:flex;align-items:flex-end;justify-content:space-between;flex-shrink:0}
+.hdr-title{font-family:var(--disp);font-size:20px;color:var(--gold)}
+.hdr-sub{font-size:9px;color:var(--muted);letter-spacing:.15em;text-transform:uppercase;margin-top:2px}
+.chip{display:flex;align-items:center;gap:5px;padding:5px 12px;border-radius:20px;
+  border:1px solid var(--border);font-size:9px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--muted);background:var(--surface);cursor:pointer;transition:border-color .2s,color .2s}
+.chip.ok{border-color:var(--green);color:#4caf7d}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--muted);transition:background .2s}
+.chip.ok .dot{background:#4caf7d;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* ── WEIGHT ── */
+.weight-wrap{flex-shrink:0;padding:10px 0 2px;text-align:center}
+.wlabel{font-size:9px;letter-spacing:.2em;color:var(--muted);text-transform:uppercase;margin-bottom:4px}
+.ring-wrap{position:relative;width:148px;height:148px;margin:0 auto}
+svg.ring{transform:rotate(-90deg)}
+.ring-track{fill:none;stroke:var(--border);stroke-width:6}
+.ring-fill{fill:none;stroke:var(--gold);stroke-width:6;stroke-linecap:round;
+  transition:stroke-dashoffset .2s ease,stroke .2s}
+.ring-fill.near{stroke:#e8b96a}.ring-fill.over{stroke:var(--red)}
+.ring-center{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column}
+.wnum{font-family:var(--disp);font-size:54px;font-weight:700;color:var(--gold);line-height:1}
+.wnum.near{color:#e8b96a}.wnum.over{color:var(--red)}
+.wunit{font-size:10px;color:var(--muted);letter-spacing:.1em;margin-top:1px}
+
+/* ── FLOW ROW ── */
+.flow-row{display:flex;justify-content:center;gap:28px;padding:4px 20px 6px;flex-shrink:0}
+.fi{text-align:center}
+.fi-val{font-family:var(--disp);font-size:20px;color:var(--cream)}
+.fi-lbl{font-size:8px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;margin-top:1px}
+
+/* ── CARDS ── */
+.cards{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 0 2px}
+.card{margin:0 12px 8px;background:var(--card);border:1px solid var(--border);
+  border-radius:14px;padding:12px 14px}
+.card-title{font-size:9px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase;margin-bottom:10px}
+
+/* ── PROFILES ── */
+.profiles{display:flex;gap:10px}
+.prof-btn{flex:1;padding:10px 6px;border-radius:12px;border:1px solid var(--border);
+  background:var(--surface);cursor:pointer;text-align:center;
+  transition:border-color .15s,background .15s;user-select:none}
+.prof-btn.active{border-color:var(--gold-dim);background:#2a2218}
+.prof-icon{font-size:20px;display:block;margin-bottom:2px}
+.prof-weight{display:block;font-family:var(--disp);font-size:18px;color:var(--cream)}
+.prof-btn.active .prof-weight{color:var(--gold)}
+.prof-name{display:block;font-size:9px;color:var(--muted);letter-spacing:.08em;margin-top:2px}
+.adj-row{display:flex;justify-content:center;gap:8px;margin-top:8px}
+.adj-btn{width:30px;height:30px;border-radius:8px;border:1px solid var(--border);
+  background:var(--bg);color:var(--cream);font-size:16px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:background .1s;user-select:none}
+.adj-btn:active{background:var(--border)}
+
+/* ── PILLS ── */
+.pills{display:flex;margin-top:12px}
+.pill{flex:1;text-align:center}
+.pill-val{font-size:13px;color:var(--gold)}
+.pill-lbl{font-size:8px;color:var(--muted);letter-spacing:.08em;margin-top:2px}
+
+/* ── TOGGLE ── */
+.tog-row{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
+.tog-lbl{font-size:10px;color:var(--muted);letter-spacing:.08em}
+.tog{width:44px;height:26px;background:var(--border);border-radius:13px;
+  position:relative;cursor:pointer;transition:background .2s;flex-shrink:0}
+.tog.on{background:var(--gold-dim)}
+.tog::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;
+  background:var(--cream);border-radius:50%;transition:transform .2s}
+.tog.on::after{transform:translateX(18px)}
+
+/* ── TIMER ── */
+.timer-big{font-family:var(--disp);font-size:36px;color:var(--cream);text-align:center;margin:2px 0 8px}
+.timer-bar{height:3px;background:var(--border);border-radius:2px;overflow:hidden}
+.timer-fill{height:100%;background:linear-gradient(90deg,var(--gold-dim),var(--gold));
+  width:0%;transition:width .1s linear,background .3s}
+.timer-fill.over{background:var(--red)}
+
+/* ── SIGNAL ── */
+.sound-btns{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+.sbtn{padding:7px 12px;border-radius:9px;border:1px solid var(--border);
+  background:var(--surface);color:var(--muted);font-family:var(--mono);
+  font-size:10px;cursor:pointer;transition:all .12s;user-select:none}
+.sbtn:active{transform:scale(.95)}
+.sbtn.on{border-color:var(--gold-dim);color:var(--gold);background:#2a2218}
+.vol-row{display:flex;align-items:center;gap:10px}
+.vol-row input[type=range]{flex:1;accent-color:var(--gold);height:4px;cursor:pointer}
+.vol-lbl{font-size:11px;color:var(--gold);min-width:34px;text-align:right}
+
+/* ── ACTIONS ── */
+.actions{display:flex;gap:10px;padding:6px 14px 14px;flex-shrink:0}
+.btn{height:50px;border-radius:14px;border:none;font-family:var(--mono);
+  font-size:11px;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;
+  transition:transform .1s,background .2s;user-select:none}
+.btn:active{transform:scale(.97)}
+
+.btn-sm{flex:1;background:var(--surface);border:1px solid var(--border);color:var(--cream)}
+
+/* ── BANNER ── */
+.banner{position:fixed;top:0;left:0;right:0;padding:50px 20px 11px;
+  font-size:11px;text-align:center;z-index:100;
+  transform:translateY(-100%);transition:transform .28s ease;letter-spacing:.07em}
+.banner.show{transform:translateY(0)}
+.banner.info{background:#1a3a2a;color:#4caf7d;border-bottom:1px solid #2e7d52}
+.banner.warn{background:#3a2e10;color:var(--gold);border-bottom:1px solid var(--gold-dim)}
+.banner.err{background:#3a1010;color:#e57373;border-bottom:1px solid var(--red)}
+
+/* ── SHEET ── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:200;
+  display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .25s}
+.overlay.show{opacity:1;pointer-events:all}
+.sheet{background:var(--card);border:1px solid var(--border);
+  border-radius:22px 22px 0 0;padding:18px 20px 40px;width:100%;
+  transform:translateY(100%);transition:transform .32s cubic-bezier(.32,1,.35,1)}
+.overlay.show .sheet{transform:translateY(0)}
+.sh-handle{width:34px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 16px}
+.sh-title{font-family:var(--disp);font-size:18px;color:var(--gold);margin-bottom:3px}
+.sh-sub{font-size:10px;color:var(--muted);margin-bottom:14px}
+.scan-btn{width:100%;padding:13px;background:var(--gold);color:var(--bg);border:none;
+  border-radius:11px;font-family:var(--mono);font-size:11px;letter-spacing:.12em;
+  text-transform:uppercase;cursor:pointer;margin-bottom:9px}
+.tip{background:#161310;border:1px solid #2e2410;border-radius:9px;
+  padding:11px 13px;font-size:10px;color:var(--muted);line-height:1.8;margin-bottom:9px}
+.tip strong{color:var(--gold-dim)}
+.conn-ok{font-size:11px;color:var(--green);text-align:center;padding:12px}
+.disc-btn{width:100%;padding:11px;background:transparent;border:1px solid var(--red);
+  border-radius:9px;color:var(--red);font-family:var(--mono);font-size:11px;cursor:pointer}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid var(--border);
+  border-top-color:var(--gold);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="banner" id="banner"></div>
+
+<!-- HEADER -->
+<div class="hdr">
+  <div>
+    <div class="hdr-title">Target by Weight</div>
+    <div class="hdr-sub">Acaia Lunar AL008</div>
+  </div>
+  <div class="chip" id="chip" onclick="openSheet()">
+    <div class="dot" id="dot"></div>
+    <span id="chip-txt">Scale</span>
+  </div>
+</div>
+
+<!-- WEIGHT RING -->
+<div class="weight-wrap">
+  <div class="wlabel">Current Weight</div>
+  <div class="ring-wrap">
+    <svg class="ring" width="148" height="148" viewBox="0 0 148 148">
+      <circle class="ring-track" cx="74" cy="74" r="65"/>
+      <circle class="ring-fill" id="ring" cx="74" cy="74" r="65"
+        stroke-dasharray="408.4" stroke-dashoffset="408.4"/>
+    </svg>
+    <div class="ring-center">
+      <div class="wnum" id="wnum">0.0</div>
+      <div class="wunit">grams</div>
+    </div>
+  </div>
+</div>
+
+<!-- FLOW ROW -->
+<div class="flow-row">
+  <div class="fi"><div class="fi-val" id="flow-val">0.0</div><div class="fi-lbl">g/s</div></div>
+  <div class="fi"><div class="fi-val" id="time-val">0:00</div><div class="fi-lbl">elapsed</div></div>
+  <div class="fi"><div class="fi-val" id="remain-val">—</div><div class="fi-lbl">remain</div></div>
+</div>
+
+<!-- CARDS -->
+<div class="cards">
+
+  <!-- Profile -->
+  <div class="card">
+    <div class="card-title">Roast Profile</div>
+    <div class="profiles">
+      <div class="prof-btn active" id="prof-medium" onclick="setProfile('medium')">
+        <span class="prof-icon">🟤</span>
+        <span class="prof-weight" id="lbl-medium">39g</span>
+        <span class="prof-name">คั่วกลาง</span>
+        <div class="adj-row" onclick="event.stopPropagation()">
+          <div class="adj-btn" onclick="adj('medium',-1)">−</div>
+          <div class="adj-btn" onclick="adj('medium',1)">+</div>
+        </div>
+      </div>
+      <div class="prof-btn" id="prof-dark" onclick="setProfile('dark')">
+        <span class="prof-icon">⚫</span>
+        <span class="prof-weight" id="lbl-dark">44g</span>
+        <span class="prof-name">คั่วเข้ม</span>
+        <div class="adj-row" onclick="event.stopPropagation()">
+          <div class="adj-btn" onclick="adj('dark',-1)">−</div>
+          <div class="adj-btn" onclick="adj('dark',1)">+</div>
+        </div>
+      </div>
+    </div>
+    <div class="pills">
+      <div class="pill"><div class="pill-val" id="pill-target">39g</div><div class="pill-lbl">Target</div></div>
+      <div class="pill"><div class="pill-val" id="pill-stop">36g</div><div class="pill-lbl">Stop at</div></div>
+    </div>
+    <div class="tog-row">
+      <span class="tog-lbl">เสียงแจ้งเตือน</span>
+      <div class="tog on" id="snd-tog" onclick="toggleSound()"></div>
+    </div>
+  </div>
+
+  <!-- Timer -->
+  <div class="card">
+    <div class="card-title">Shot Timer</div>
+    <div class="timer-big" id="timer-big">0:00.0</div>
+    <div class="timer-bar"><div class="timer-fill" id="timer-fill"></div></div>
+  </div>
+
+  <!-- Signal -->
+  <div class="card">
+    <div class="card-title">Target by Weight Signal</div>
+    <div class="sound-btns">
+      <div class="sbtn" id="sb-beep1" onclick="setSnd('beep1')">1 Beep</div>
+      <div class="sbtn on" id="sb-beep3" onclick="setSnd('beep3')">3 Beeps</div>
+      <div class="sbtn" id="sb-beep5" onclick="setSnd('beep5')">5 Beeps</div>
+      <div class="sbtn" id="sb-long" onclick="setSnd('long')">Long</div>
+      <div class="sbtn" id="sb-rising" onclick="setSnd('rising')">Rising</div>
+      <div class="sbtn" id="sb-none" onclick="setSnd('none')">ปิด 🔇</div>
+    </div>
+    <div class="vol-row">
+      <span style="font-size:15px">🔈</span>
+      <input type="range" min="0.05" max="1" step="0.05" value="0.8" oninput="setVol(this.value)">
+      <span style="font-size:15px">🔊</span>
+      <span class="vol-lbl" id="vol-lbl">80%</span>
+    </div>
+  </div>
+
+</div><!-- /cards -->
+
+<!-- ACTIONS -->
+<div class="actions">
+  <button class="btn btn-sm" onclick="doTare()">Tare</button>
+  <button class="btn btn-sm" onclick="doReset()">Reset</button>
+</div>
+
+<!-- SCALE SHEET -->
+<div class="overlay" id="overlay" onclick="if(event.target.id==='overlay')closeSheet()">
+  <div class="sheet">
+    <div class="sh-handle"></div>
+    <div class="sh-title">เชื่อมต่อตาชั่ง</div>
+    <div class="sh-sub">Acaia Lunar AL008 · Auto-start</div>
+    <div id="sh-body"></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+// ─── BLE CONSTANTS ────────────────────────────────────────────────────────────
+const SVC   = '49535343-fe7d-4ae5-8fa9-9fafd205e455';
+const W_CHR = '49535343-8841-43f4-a8d4-ecbe34729bb3';
+const N_CHR = '49535343-1e4d-4bd9-ba61-23c647249616';
+// Exact bytes from AcaiaArduinoBLE.cpp (tatemazer) — confirmed AL008 fw1.0.x
+const PKT_IDENT = new Uint8Array([0xef,0xdd,0x0b,0x30,0x31,0x32,0x33,0x34,0x35,0x36,0x37,0x38,0x39,0x30,0x31,0x32,0x33,0x34,0x9a,0x6d]);
+const PKT_NOTIF = new Uint8Array([0xef,0xdd,0x0c,0x09,0x00,0x01,0x01,0x02,0x02,0x05,0x03,0x04,0x15,0x06]);
+const PKT_HB    = new Uint8Array([0xef,0xdd,0x00,0x02,0x00,0x02,0x00]);
+const PKT_TARE  = new Uint8Array([0xef,0xdd,0x04,0x00,0x00,0x00]);
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+const PROFILES = { medium:{target:39,offset:3}, dark:{target:44,offset:3} };
+let curProfile = 'medium';
+let weight=0, flowRate=0, prevWt=null;
+let brewing=false, autoStopped=false, autoArmed=false, autoArmTime=0, armWeight=0;
+let startTime=0, elapsedMs=0, timerRaf=0;
+let scaleOK=false, scaleDev=null, writeChar=null, hbIv=null;
+let wQ=[], wBusy=false;
+
+// ─── WRITE QUEUE ──────────────────────────────────────────────────────────────
+// Serialize BLE writes to avoid GATT collision
+async function processQ(){
+  if(wBusy||!wQ.length) return;
+  wBusy=true;
+  const pkt=wQ.shift();
+  try{ if(writeChar) await writeChar.writeValueWithoutResponse(pkt); }
+  catch(e){ /* silent fail on heartbeat errors */ }
+  wBusy=false;
+  // Small gap prevents GATT "operation in progress" error
+  setTimeout(processQ, 60);
+}
+function send(pkt){ wQ.push(pkt); processQ(); }
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+
+// ─── SCALE INIT ───────────────────────────────────────────────────────────────
+async function initScale(){
+  send(PKT_IDENT);  await sleep(500);
+  send(PKT_NOTIF);  await sleep(500);
+  hbIv = setInterval(()=>send(PKT_HB), 2000);
+}
+
+// ─── WEIGHT PARSER ────────────────────────────────────────────────────────────
+// NEW format (AL008 fw1.x): 13/17 bytes, b[4]==0x05
+// weight = ((b[6]<<8)|b[5]) / 10^b[9]  ×  sign(b[10]&0x02)
+function parseWeight(b){
+  const l=b.length;
+  let g=null;
+  if((l===13||l===17) && b[4]===0x05){
+    const raw=((b[6]&0xff)<<8)|(b[5]&0xff);
+    g=Math.max(0,(raw/Math.pow(10,b[9]))*((b[10]&0x02)?-1:1));
+  } else if(l===10||l===14){
+    // OLD format fallback
+    const raw=((b[3]&0xff)<<8)|(b[2]&0xff);
+    g=Math.max(0,(raw/Math.pow(10,b[6]))*((b[7]&0x02)?-1:1));
+  }
+  return g;
+}
+
+function onNotify(e){
+  const b=new Uint8Array(e.target.value.buffer);
+  if(b.length<4||b[0]!==0xEF||b[1]!==0xDD) return;
+  const g=parseWeight(b);
+  if(g===null) return;
+
+  // Flow rate
+  const now=performance.now();
+  if(prevWt!==null){
+    const dt=(now-prevWt.t)/1000;
+    if(dt>0) flowRate=Math.max(0,(g-prevWt.g)/dt);
+  }
+  prevWt={g,t:now};
+  weight=g;
+
+  // Decay flow rate when not brewing or weight stable
+  if(!brewing && flowRate>0){
+    const dt=(now-(prevWt?.t||now))/1000;
+    flowRate=Math.max(0, flowRate-dt*2);
+  }
+
+  // Auto-start
+  if(scaleOK&&!brewing){
+    // Arm เมื่อ weight นิ่ง < 0.3g (หลัง tare)
+    if(!autoArmed && g<0.3){
+      autoArmed=true;
+      armWeight=g;
+    }
+    // Trigger: น้ำหนักเพิ่มขึ้น >= 1.0g จาก arm point และ flow > 0.3 g/s
+    else if(autoArmed && (g-armWeight)>=1.0 && flowRate>0.3){
+      startBrew();
+    }
+    // Re-arm ถ้า weight กลับมา < 0.3g อีกครั้ง (เช่น เอาแก้วออก)
+    else if(autoArmed && g<0.3){
+      armWeight=g;
+    }
+  }
+
+  // Auto-stop check
+  if(brewing&&!autoStopped){
+    const stopAt=PROFILES[curProfile].target-PROFILES[curProfile].offset;
+    if(g>=stopAt){
+      autoStopped=true;
+      stopBrew('Auto-stop');
+      playAlert();
+      showBanner('🔔 ถึง target — หยุด pump ด้วยมือ!','warn');
+    }
+  }
+
+  // Use rAF to batch DOM updates — prevents jank
+  scheduleRender();
+}
+
+// ─── RENDER (rAF batched) ─────────────────────────────────────────────────────
+let rafPending=false;
+function scheduleRender(){
+  if(!rafPending){ rafPending=true; requestAnimationFrame(doRender); }
+}
+const CIRC=2*Math.PI*65;
+function doRender(){
+  rafPending=false;
+  const t=PROFILES[curProfile].target;
+  const sa=t-PROFILES[curProfile].offset;
+  const cls=weight>t?'over':weight>sa?'near':'';
+  const wEl=document.getElementById('wnum');
+  wEl.textContent=weight.toFixed(1);
+  wEl.className='wnum'+( cls?' '+cls:'');
+  const ring=document.getElementById('ring');
+  ring.style.strokeDashoffset=CIRC*(1-Math.min(weight/t,1));
+  ring.className.baseVal='ring-fill'+(cls?' '+cls:'');
+  document.getElementById('flow-val').textContent=brewing?flowRate.toFixed(1):'0.0';
+  document.getElementById('remain-val').textContent=
+    brewing?(Math.max(t-weight,0).toFixed(1)+'g'):'—';
+}
+
+// ─── TIMER (rAF based — smoother than setInterval) ────────────────────────────
+function timerLoop(){
+  if(!brewing) return;
+  elapsedMs=performance.now()-startTime;
+  const s=elapsedMs/1000, m=Math.floor(s/60), r=s%60;
+  document.getElementById('timer-big').textContent=m+':'+r.toFixed(1).padStart(4,'0');
+  document.getElementById('time-val').textContent=m+':'+String(Math.floor(r)).padStart(2,'0');
+  const fill=document.getElementById('timer-fill');
+  fill.style.width=Math.min(s/30*100,100)+'%';
+  fill.className=s>30?'timer-fill over':'timer-fill';
+  timerRaf=requestAnimationFrame(timerLoop);
+}
+
+// ─── BREW CONTROL ─────────────────────────────────────────────────────────────
+function startBrew(){
+  if(!scaleOK){ showBanner('เชื่อมต่อตาชั่งก่อน','warn'); return; }
+  brewing=true; autoStopped=false; autoArmed=false;
+  startTime=performance.now(); elapsedMs=0; prevWt=null;
+
+  timerRaf=requestAnimationFrame(timerLoop);
+}
+
+function stopBrew(reason){
+  brewing=false; autoArmed=false;
+  cancelAnimationFrame(timerRaf);
+
+  const s=elapsedMs/1000,m=Math.floor(s/60),r=s%60;
+  // Final timer freeze
+  document.getElementById('timer-big').textContent=m+':'+r.toFixed(1).padStart(4,'0');
+  scheduleRender();
+}
+
+function doTare(){
+  send(PKT_TARE);
+  weight=0; flowRate=0; prevWt=null; autoArmed=false; autoArmTime=0; armWeight=0;
+  scheduleRender();
+}
+
+function doReset(){
+  if(brewing) stopBrew('Reset');
+  weight=0; flowRate=0; prevWt=null; autoArmed=false; autoArmTime=0; armWeight=0; autoStopped=false; elapsedMs=0;
+
+  document.getElementById('timer-big').textContent='0:00.0';
+  document.getElementById('timer-fill').style.width='0%';
+  document.getElementById('time-val').textContent='0:00';
+  scheduleRender();
+}
+
+// ─── PROFILE ──────────────────────────────────────────────────────────────────
+function setProfile(p){
+  curProfile=p;
+  document.querySelectorAll('.prof-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('prof-'+p).classList.add('active');
+  updatePills();
+  scheduleRender();
+}
+
+function adj(p,d){
+  PROFILES[p].target=Math.max(1,Math.min(200,PROFILES[p].target+d));
+  document.getElementById('lbl-'+p).textContent=PROFILES[p].target+'g';
+  if(curProfile===p){ updatePills(); scheduleRender(); }
+}
+
+function updatePills(){
+  const t=PROFILES[curProfile].target, o=PROFILES[curProfile].offset;
+  document.getElementById('pill-target').textContent=t+'g';
+  document.getElementById('pill-stop').textContent=(t-o)+'g';
+}
+
+// ─── CONNECT ──────────────────────────────────────────────────────────────────
+async function connectScale(){
+  if(!navigator.bluetooth){ showBanner('ต้องใช้ Chrome บน Android','err'); return; }
+  wQ=[]; wBusy=false;
+  renderSheet('connecting');
+  try{
+    scaleDev=await navigator.bluetooth.requestDevice({
+      filters:[{namePrefix:'ACAIA'},{namePrefix:'Acaia'},{namePrefix:'LUNAR'},{namePrefix:'Lunar'},{services:[SVC]}],
+      optionalServices:[SVC]
+    });
+    scaleDev.addEventListener('gattserverdisconnected',onDrop);
+    const srv=await scaleDev.gatt.connect();
+    const svc=await srv.getPrimaryService(SVC);
+    writeChar=await svc.getCharacteristic(W_CHR);
+    const nChr=await svc.getCharacteristic(N_CHR);
+    await nChr.startNotifications();
+    nChr.addEventListener('characteristicvaluechanged',onNotify);
+    await initScale();
+    scaleOK=true;
+    setChip(true, scaleDev.name||'Lunar');
+    renderSheet('connected');
+    showBanner((scaleDev.name||'Lunar')+' เชื่อมต่อแล้ว ✓','info');
+    setTimeout(closeSheet, 1200);
+  }catch(e){
+    if(e.name!=='NotFoundError') showBanner('เชื่อมต่อไม่สำเร็จ','err');
+    renderSheet('idle');
+  }
+}
+
+function onDrop(){
+  clearInterval(hbIv); hbIv=null; wQ=[]; wBusy=false;
+  scaleOK=false; writeChar=null; weight=0; flowRate=0;
+  setChip(false,'Scale');
+  renderSheet('idle');
+  scheduleRender();
+  showBanner('Scale หลุด — กด Scale เพื่อเชื่อมต่อใหม่','err');
+}
+
+function disconnectScale(){
+  clearInterval(hbIv); hbIv=null; wQ=[];
+  if(scaleDev?.gatt.connected) scaleDev.gatt.disconnect();
+  onDrop();
+}
+
+function setChip(ok,label){
+  const c=document.getElementById('chip');
+  c.className='chip'+(ok?' ok':'');
+  document.getElementById('dot').style.background=ok?'#4caf7d':'var(--muted)';
+  document.getElementById('chip-txt').textContent=label;
+}
+
+// ─── SHEET ────────────────────────────────────────────────────────────────────
+function openSheet(){ renderSheet(scaleOK?'connected':'idle'); document.getElementById('overlay').classList.add('show'); }
+function closeSheet(){ document.getElementById('overlay').classList.remove('show'); }
+function renderSheet(state){
+  const el=document.getElementById('sh-body');
+  if(state==='idle'){
+    el.innerHTML=`
+      <div class="tip"><strong>วิธีเชื่อมต่อ</strong><br>
+      1. กด power Lunar ค้าง 3 วิ จนไฟกระพริบ<br>
+      2. กดปุ่มด้านล่าง เลือก Lunar จาก Chrome<br>
+      3. วางแก้ว → Tare → ชงได้เลย (Auto-start)</div>
+      <button class="scan-btn" onclick="connectScale()">🔍 สแกนหา Acaia Lunar</button>`;
+  } else if(state==='connecting'){
+    el.innerHTML=`<div style="display:flex;align-items:center;gap:8px;color:var(--muted);font-size:11px"><div class="spin"></div>กำลังเชื่อมต่อ...</div>`;
+  } else {
+    el.innerHTML=`
+      <div class="conn-ok">✓ ${scaleDev?.name||'Acaia Lunar'}<br>
+      <span style="color:var(--muted);font-size:9px">Auto-start เมื่อน้ำหนัก > 0.5g</span></div>
+      <button class="disc-btn" onclick="disconnectScale();closeSheet()">ยกเลิกการเชื่อมต่อ</button>`;
+  }
+}
+
+// ─── SOUND ────────────────────────────────────────────────────────────────────
+let sndType='beep3', sndVol=0.8;
+
+function playAlert(){
+  if(sndType==='none') return;
+  try{
+    const ctx=new(window.AudioContext||window.webkitAudioContext)();
+    const patterns={
+      beep1:[[0]],
+      beep3:[[0,0.3,0.6]],
+      beep5:[[0,0.2,0.4,0.6,0.8]],
+      long: null,
+      rising:null
+    };
+    if(sndType==='long'){
+      const o=ctx.createOscillator(),g=ctx.createGain();
+      o.connect(g);g.connect(ctx.destination);
+      o.frequency.value=660;o.type='sine';
+      g.gain.setValueAtTime(0,ctx.currentTime);
+      g.gain.linearRampToValueAtTime(sndVol,ctx.currentTime+.05);
+      g.gain.linearRampToValueAtTime(sndVol,ctx.currentTime+.8);
+      g.gain.linearRampToValueAtTime(0,ctx.currentTime+1);
+      o.start(ctx.currentTime);o.stop(ctx.currentTime+1.1);
+    } else if(sndType==='rising'){
+      [440,550,660,880].forEach((freq,i)=>{
+        const t=i*.18,o=ctx.createOscillator(),g=ctx.createGain();
+        o.connect(g);g.connect(ctx.destination);
+        o.frequency.value=freq;o.type='sine';
+        g.gain.setValueAtTime(0,ctx.currentTime+t);
+        g.gain.linearRampToValueAtTime(sndVol,ctx.currentTime+t+.04);
+        g.gain.linearRampToValueAtTime(0,ctx.currentTime+t+.15);
+        o.start(ctx.currentTime+t);o.stop(ctx.currentTime+t+.2);
+      });
+    } else {
+      patterns[sndType][0].forEach(t=>{
+        const o=ctx.createOscillator(),g=ctx.createGain();
+        o.connect(g);g.connect(ctx.destination);
+        o.frequency.value=880;o.type='sine';
+        g.gain.setValueAtTime(0,ctx.currentTime+t);
+        g.gain.linearRampToValueAtTime(sndVol,ctx.currentTime+t+.05);
+        g.gain.linearRampToValueAtTime(0,ctx.currentTime+t+.2);
+        o.start(ctx.currentTime+t);o.stop(ctx.currentTime+t+.25);
+      });
+    }
+  }catch(e){}
+}
+
+function setSnd(t){
+  sndType=t;
+  document.querySelectorAll('.sbtn').forEach(b=>b.classList.remove('on'));
+  document.getElementById('sb-'+t).classList.add('on');
+  const tog=document.getElementById('snd-tog');
+  tog.className='tog'+(t!=='none'?' on':'');
+  if(t!=='none') playAlert();
+}
+
+function setVol(v){
+  sndVol=parseFloat(v);
+  document.getElementById('vol-lbl').textContent=Math.round(sndVol*100)+'%';
+  playAlert();
+}
+
+function toggleSound(){
+  setSnd(sndType==='none'?'beep3':'none');
+}
+
+// ─── BANNER ───────────────────────────────────────────────────────────────────
+let bannerT;
+function showBanner(msg,type){
+  const el=document.getElementById('banner');
+  el.textContent=msg; el.className='banner show '+type;
+  clearTimeout(bannerT);
+  bannerT=setTimeout(()=>el.className='banner',3000);
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+updatePills();
+doRender();
+</script>
+</body>
+</html>
